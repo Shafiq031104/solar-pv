@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar PV Monitoring System</title>
+<meta name="theme-color" content="#060c15">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Solar PV">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="i-volt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 10-13h-7z"/></symbol>
+  <symbol id="i-curr" viewBox="0 0 24 24"><path d="M2 12c2.5-7 5.5-7 8 0s5.5 7 8 0c.8-2 1.6-3 3-3"/></symbol>
+  <symbol id="i-pow" viewBox="0 0 24 24"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></symbol>
+  <symbol id="i-eng" viewBox="0 0 24 24"><path d="M3 8h15a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM21 11v2M6 12h6"/></symbol>
+  <symbol id="i-eff" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-5"/></symbol>
+  <symbol id="i-peak" viewBox="0 0 24 24"><path d="M3 19l5-8 4 4 5-10 4 7"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo"><svg class="ic"><use href="#i-sun"/></svg></div>
+    <div>
+      <h1>SOLAR PV MONITORING SYSTEM</h1>
+      <p>ESP32-Based Photovoltaic Performance Monitoring</p>
+    </div>
+  </div>
+  <div class="head-right">
+    <div class="pills">
+      <span class="pill ok" id="pillSys"><i></i><span>SYSTEM ONLINE</span></span>
+      <span class="pill ok" id="pillEsp"><i></i><span>ESP32 CONNECTED</span></span>
+      <span class="pill ok" id="pillWifi"><i></i><span>Wi-Fi CONNECTED</span></span>
+      <span class="pill live"><i></i><span>LIVE DATA</span></span>
+    </div>
+    <div class="clock"><b id="clock">--:--:--</b><span id="dateHead">--</span></div>
+    <button id="btnReport" class="report-btn" type="button">Daily Report</button>
+  </div>
+</header>
+
+<main>
+  <section class="cards">
+    <article class="card">
+      <div class="c-head"><svg class="ic"><use href="#i-volt"/></svg><span>PV Voltage</span><em class="tag"><i></i>LIVE</em></div>
+      <div class="val"><b id="vVoltage">--</b><small>V</small></div>
+    </article>
+    <article class="card">
+      <div class="c-head"><svg class="ic"><use href="#i-curr"/></svg><span>PV Current</span><em class="tag"><i></i>LIVE</em></div>
+      <div class="val"><b id="vCurrent">--</b><small>A</small></div>
+    </article>
+    <article class="card power">
+      <div class="c-head"><svg class="ic"><use href="#i-pow"/></svg><span>PV Power</span><em class="tag"><i></i>LIVE</em></div>
+      <div class="val big"><b id="vPower">--</b><small>W</small></div>
+    </article>
+    <article class="card">
+      <div class="c-head"><svg class="ic"><use href="#i-eng"/></svg><span>Generated Energy</span><em class="tag plain">Today</em></div>
+      <div class="val"><b id="vEnergy">--</b><small>Wh</small></div>
+    </article>
+    <article class="card eff">
+      <div class="c-head"><svg class="ic"><use href="#i-eff"/></svg><span>PV Efficiency</span></div>
+      <div class="ring-wrap">
+        <svg viewBox="0 0 120 120" class="ring">
+          <circle class="trk" cx="60" cy="60" r="52"/>
+          <circle class="bar" id="ringBar" cx="60" cy="60" r="52"/>
+        </svg>
+        <div class="val ring-val"><b id="vEff">--</b><small>%</small></div>
+      </div>
+    </article>
+    <article class="card">
+      <div class="c-head"><svg class="ic"><use href="#i-peak"/></svg><span>Peak Voltage</span></div>
+      <div class="val"><b id="vPeak">--</b><small>V</small></div>
+    </article>
+  </section>
+
+  <section class="card chart-card">
+    <div class="c-head">
+      <h2>REAL-TIME PV PERFORMANCE</h2>
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-metric="power">POWER</button>
+        <button class="tab" data-metric="voltage">VOLTAGE</button>
+        <button class="tab" data-metric="current">CURRENT</button>
+      </div>
+    </div>
+    <div class="chart-box"><canvas id="perfChart"></canvas></div>
+  </section>
+
+  <section class="lower">
+    <article class="card mode-card">
+      <div class="c-head"><h2>SYSTEM MODE</h2></div>
+      <div class="mode-active" id="modeBanner"><i></i><span>-- MODE ACTIVE</span></div>
+      <div class="modes">
+        <button class="mode" data-mode="STATIC"><b>STATIC</b><span>Fixed mirror position</span></button>
+        <button class="mode" data-mode="LDR"><b>LDR</b><span>Automatic adjustment from light sensor feedback</span></button>
+        <button class="mode" data-mode="GPS-RTC"><b>GPS-RTC</b><span>Positioning from solar position and time</span></button>
+      </div>
+      <p id="modeMsg" class="loc-msg"></p>
+      <div class="loc">
+        <label>Latitude<input id="inLat" type="number" step="0.00001" inputmode="decimal" placeholder="3.25350"></label>
+        <label>Longitude<input id="inLon" type="number" step="0.00001" inputmode="decimal" placeholder="101.73040"></label>
+        <button id="btnLoc" type="button">Update location</button>
+        <span id="locMsg" class="loc-msg"></span>
+      </div>
+      <p class="loc-note">Location is used by GPS-RTC mode to calculate the sun position.</p>
+    </article>
+
+    <article class="card mirror-card">
+      <div class="c-head"><h2>REFLECTIVE MIRROR TRACKING</h2></div>
+      <div class="dials">
+        <div class="dial">
+          <svg viewBox="0 0 120 72">
+            <path class="arc" d="M10 62 A50 50 0 0 1 110 62"/>
+            <line class="needle" id="needle1" x1="60" y1="62" x2="60" y2="20"/>
+            <circle cx="60" cy="62" r="4" class="hub"/>
+          </svg>
+          <div class="deg"><b id="vM1">--</b>°</div><span>Mirror 1</span>
+        </div>
+        <div class="dial">
+          <svg viewBox="0 0 120 72">
+            <path class="arc" d="M10 62 A50 50 0 0 1 110 62"/>
+            <line class="needle" id="needle2" x1="60" y1="62" x2="60" y2="20"/>
+            <circle cx="60" cy="62" r="4" class="hub"/>
+          </svg>
+          <div class="deg"><b id="vM2">--</b>°</div><span>Mirror 2</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="card status-card">
+      <div class="c-head"><h2>SYSTEM STATUS</h2></div>
+      <ul class="status">
+        <li><span>ESP32</span><em id="stEsp" class="ok"><i></i>Connected</em></li>
+        <li><span>INA226</span><em id="stIna" class="ok"><i></i>Connected</em></li>
+        <li><span>Servo System</span><em id="stServo" class="ok"><i></i>Active</em></li>
+        <li><span>Wi-Fi</span><em id="stWifi" class="ok"><i></i>Connected</em></li>
+      </ul>
+    </article>
+
+    <article class="card time-card">
+      <div class="c-head"><h2>LAST UPDATE</h2></div>
+      <div class="time-val" id="lastUpdate">--:--:--</div>
+      <div class="c-head"><h2>DATE</h2></div>
+      <div class="date-val" id="dateVal">--</div>
+    </article>
+  </section>
+</main>
+
+<div id="reportModal" class="modal" hidden>
+  <div class="modal-card card">
+    <div class="c-head"><h2>TODAY'S REPORT</h2></div>
+    <pre id="reportText"></pre>
+    <div class="modal-actions">
+      <button id="btnCopy" type="button">Copy</button>
+      <button id="btnClose" type="button" class="ghost">Close</button>
+      <span id="copyMsg" class="loc-msg"></span>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
