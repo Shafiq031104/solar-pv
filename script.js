@@ -15,7 +15,7 @@ const CONFIG = {
    data dibaca dari Firebase (yang dihantar oleh ESP32 setiap 10 saat), bukan terus dari ESP32. */
 const FIREBASE_URL = "https://solar-pv-monitor-dac4c-default-rtdb.asia-southeast1.firebasedatabase.app/solar.json";
 const REMOTE = !CONFIG.USE_SAMPLE_DATA && (location.protocol === "https:" || window.FORCE_REMOTE === true);
-const STALE_MS = 40000;   // data lebih lama daripada ini = ESP32 dianggap offline
+const STALE_MS = 90000;   // data lebih lama daripada ini = ESP32 dianggap offline (cukup panjang untuk scan LDR)
 
 const $ = id => document.getElementById(id);
 const METRICS = {
@@ -130,6 +130,10 @@ function pushHistory(d) {
 
 function render(d) {
   state.last = d;
+  state.lastOkAt = d.updatedAt || Date.now();
+  document.body.classList.remove("is-offline");
+  document.querySelectorAll(".card .tag.off").forEach(t => { t.classList.remove("off"); t.innerHTML = "<i></i>LIVE"; });
+  $("modeBanner").classList.remove("off");
   state.peak = Math.max(state.peak, d.peakVoltage ?? 0, d.voltage);
   $("vVoltage").textContent = d.voltage.toFixed(2);
   $("vCurrent").textContent = d.current.toFixed(2);
@@ -184,9 +188,40 @@ function tickClock() {
   $("dateHead").textContent = dt; $("dateVal").textContent = dt;
 }
 
+function agoText(ms) {
+  if (!ms) return "no data received";
+  const sec = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (sec < 60) return sec + " s ago";
+  if (sec < 3600) return Math.round(sec / 60) + " min ago";
+  if (sec < 86400) return Math.round(sec / 3600) + " h ago";
+  return Math.round(sec / 86400) + " d ago";
+}
+
+/* ESP32 tak hantar data: jangan papar nilai lama seolah-olah masih hidup */
+function showOffline(lastMs, lastTime) {
+  ["vVoltage", "vCurrent", "vPower", "vEnergy", "vEff", "vPeak", "vM1", "vM2"].forEach(id => { $(id).textContent = "--"; });
+  $("ringBar").style.strokeDashoffset = 326.7;
+  $("needle1").style.transform = "rotate(-90deg)";
+  $("needle2").style.transform = "rotate(-90deg)";
+  document.body.classList.add("is-offline");
+  document.querySelectorAll(".card .tag:not(.plain)").forEach(t => { t.classList.add("off"); t.innerHTML = "<i></i>OFFLINE"; });
+  const banner = $("modeBanner");
+  banner.classList.add("off");
+  banner.querySelector("span").textContent = "NO DATA · last data " + agoText(lastMs);
+  document.querySelectorAll(".mode").forEach(m => m.classList.remove("active"));
+  if (lastTime) $("lastUpdate").textContent = lastTime;
+}
+
 async function tick() {
-  try { const d = await getData(); setOnline(!d._stale); render(d); }
-  catch (e) { console.warn("ESP32 tidak dapat dicapai:", e.message); setOnline(false); }
+  try {
+    const d = await getData();
+    if (d._stale) { setOnline(false); showOffline(d.updatedAt, d.timestamp); }
+    else { setOnline(true); render(d); }
+  } catch (e) {
+    console.warn("ESP32 tidak dapat dicapai:", e.message);
+    setOnline(false);
+    showOffline(state.lastOkAt, state.last && state.last.timestamp);
+  }
 }
 
 /* Klik kad mode: tukar mode (sample = preview, ESP32 = hantar arahan ke /mode) */

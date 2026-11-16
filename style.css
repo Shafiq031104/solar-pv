@@ -127,3 +127,11 @@ h2{font-size:.8rem;letter-spacing:.14em;font-weight:600;color:#aebdd0}
 
 /* remote (read-only) view */
 #modeMsg{margin-top:12px}
+
+/* offline: tiada data semasa */
+.is-offline .val b{color:var(--mute);text-shadow:none}
+.is-offline .power{box-shadow:0 10px 30px rgba(0,0,0,.28);border-color:var(--line)}
+.tag.off{color:#ffc2c2}
+.tag.off i{background:var(--red);box-shadow:0 0 8px var(--red);animation:none}
+.mode-active.off{color:#ffc2c2;border-color:rgba(255,107,107,.35);background:rgba(255,107,107,.08)}
+.mode-active.off i{background:var(--red);box-shadow:0 0 8px var(--red)}
