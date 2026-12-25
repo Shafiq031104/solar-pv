@@ -1,12 +1,13 @@
 // Add-on: startup check + Wi-Fi bar. Existing dashboard code is not changed.
 (() => {
   // Uses state, tick() and $ from script.js. Load this file AFTER script.js.
-  const ITEMS = [['ESP32', 'stEsp'], ['INA226', 'stIna'], ['Servo System', 'stServo'], ['Wi-Fi', 'stWifi']];
+  const ITEMS = [['ESP32', 'stEsp'], ['MAX471', 'stIna'], ['Servo System', 'stServo'], ['Wi-Fi', 'stWifi']];
   const online = () => !!state.last && !document.body.classList.contains('is-offline');
 
+    $('stIna').previousElementSibling.textContent = 'MAX471';
   // Sensor flags sent by the ESP32. false = faulty, missing = not checked
   const SENSORS = [
-    ['inaOk', 'INA226', 'Check SDA, SCL and power wires. Do not trust V, A and W readings.'],
+    ['maxOk', 'MAX471', 'Check VT, AT and GND wires. Do not trust V, A and W readings.'],
     ['rtcOk', 'DS3231 clock', 'Check SDA, SCL, power and battery. GPS-RTC time may be wrong.'],
     ['ldrOk', 'LDR sensors', 'Check LDR wiring. LDR mode may not track correctly.']
   ];
@@ -56,7 +57,7 @@
     await Promise.race([tick(), wait(10000)]);
     const live = online();
     let allOk = true;
-    const rows = ITEMS.filter(i => i[0] !== 'INA226').map(([name, id]) => {
+      const rows = ITEMS.filter(i => i[0] !== 'MAX471').map(([name, id]) => {
       const ok = live && !$(id).classList.contains('bad');
       return [name, ok, live ? $(id).textContent.trim() : 'No live data'];
     });
